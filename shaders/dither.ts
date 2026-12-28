@@ -3,7 +3,7 @@ export const vertexShader = `
   varying vec3 vNormal;
   varying vec3 vPos;
   
-  uniform float uTime;
+  uniform float uTime; uniform float uWarp;
 
   // Simplex noise function
   vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
@@ -85,10 +85,10 @@ export const vertexShader = `
 
   void main() {
     vUv = uv;
-    vNormal = normalize(normalMatrix * normal);
+    vNormal = normalize(mat3(modelMatrix) * normal);
     
     // Morphing effect
-    vec3 newPos = position + normal * snoise(position * 2.0 + uTime * 0.5) * 0.3;
+    vec3 newPos = position + normal * snoise(position * 2.0 + uTime * 0.5) * uWarp;
     
     vPos = (modelMatrix * vec4(newPos, 1.0)).xyz;
     gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(newPos, 1.0);
@@ -101,7 +101,7 @@ export const fragmentShader = `
   varying vec3 vPos;
 
   uniform float uTime;
-  uniform vec2 uResolution;
+  uniform float uPixel;
   uniform vec3 uLightPos;
   uniform vec3 uColorPrimary;
   uniform vec3 uColorSecondary;
@@ -138,14 +138,14 @@ export const fragmentShader = `
   void main() {
     // Basic lighting
     vec3 lightDir = normalize(uLightPos - vPos);
-    float diff = max(dot(vNormal, lightDir), 0.0);
+    vec3 surface = normalize(cross(dFdx(vPos),dFdy(vPos))); float diff = max(dot(surface, lightDir), 0.0);
     
     // Ambient
-    float ambient = 0.15;
+    float ambient = 0.07;
     float lighting = diff + ambient;
     
     // Screen space coordinates for dithering
-    vec2 screenPos = gl_FragCoord.xy;
+    vec2 screenPos = floor(gl_FragCoord.xy / uPixel);
     
     // Quantize lighting to create bands before dithering (optional stylistic choice)
     // lighting = floor(lighting * 4.0) / 4.0; 
@@ -158,7 +158,7 @@ export const fragmentShader = `
     vec3 finalColor = mix(uColorSecondary, uColorPrimary, ditherValue);
 
     // Add a subtle rim light that ignores dither for depth
-    float fresnel = pow(1.0 - max(dot(normalize(cameraPosition - vPos), vNormal), 0.0), 3.0);
+    float fresnel = pow(1.0 - clamp(dot(normalize(cameraPosition - vPos), vNormal), 0.0, 1.0), 3.0);
     finalColor += fresnel * uColorPrimary * 0.5;
 
     gl_FragColor = vec4(finalColor, 1.0);

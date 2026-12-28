@@ -1,0 +1,51 @@
+name: Aether
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install && npm run build
+      - run: |
+          pip install playwright pillow
+          playwright install chromium
+          npm run preview -- --host 127.0.0.1 &
+          curl --retry 10 --retry-connrefused http://127.0.0.1:4173/
+          python browser.py
+          cp package-lock.json screens/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screens
+          path: screens
+  release:
+    needs: checks
+    if: github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Release Aether 2.0'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: screens
+          path: screens
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          mv screens/package-lock.json .
+          git add screens package-lock.json
+          git diff --cached --quiet || git commit -m 'Refresh desktop and phone previews'
+          git push origin HEAD:main
+          (cd dist && zip -r ../Aether.zip .)
+          unzip -tq Aether.zip
+          sha256sum Aether.zip > SHA256SUMS
+          gh release create v2.0.0 --target "$(git rev-parse HEAD)" --title 'Aether 2.0' --notes 'Aether Studio by Shanmukh Sharma. Serve the extracted folder with python -m http.server 8000 --bind 127.0.0.1 and open http://localhost:8000. Requires WebGL 2.' Aether.zip SHA256SUMS
