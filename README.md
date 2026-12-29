@@ -55,3 +55,10 @@ The Chromium checks cover two viewport sizes, reduced motion, PNG downloads, sto
 - **Motion** — Three.js updates rotation, displacement and lighting. Pausing stops the animation loop while keeping manual orbit controls active.
 
 The original Aether AI concept page is available in [repository history](https://github.com/0xSHSH/aether-ai/tree/a63bad75738662f2bf40338c524725ae91f8e591).
+
+
+---
+
+If you found this repository useful, you can support [Shanmukh Sharma’s open-source work](https://buymeacoffee.com/shanmukhsharma).
+
+[![Buy me a coffee](https://img.shields.io/badge/Buy_me_a_coffee-FFDD00?style=flat-square&logo=buymeacoffee&logoColor=000000)](https://buymeacoffee.com/shanmukhsharma)
